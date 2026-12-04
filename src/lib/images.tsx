@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
-export type Bucket = 'entry-images' | 'chat-images';
+export type Bucket = 'entry-images' | 'chat-images' | 'avatars' | 'maps';
 const cache = new Map<string, { url: string; exp: number }>();
 
 export async function signedUrl(path: string, bucket: Bucket = 'entry-images'): Promise<string | null> {
@@ -30,8 +30,8 @@ export function useSignedUrl(path: string | null, bucket: Bucket = 'entry-images
   return url;
 }
 
-export async function uploadImage(blob: Blob, ext: string, bucket: Bucket = 'entry-images'): Promise<string> {
-  const path = `${crypto.randomUUID()}.${ext}`;
+export async function uploadImage(blob: Blob, ext: string, bucket: Bucket = 'entry-images', folder = ''): Promise<string> {
+  const path = `${folder ? folder + '/' : ''}${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from(bucket).upload(path, blob, {
     contentType: blob.type || 'image/webp',
     cacheControl: '31536000',

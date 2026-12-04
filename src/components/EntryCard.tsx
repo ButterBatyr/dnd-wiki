@@ -4,11 +4,13 @@ import { CroppedImg } from './CropFrame';
 import EntryBadge from './EntryBadge';
 import Lightbox from './Lightbox';
 import { useAuth } from '../lib/auth';
+import { useSeen } from '../lib/seen';
 import type { Category, Entry } from '../lib/types';
 import { catColor, summaryOf, tint } from '../lib/util';
 
 export default function EntryCard({ entry, category }: { entry: Entry; category?: Category | null }) {
   const { isDm } = useAuth();
+  const { isNew } = useSeen();
   const [open, setOpen] = useState(false);
   const col = catColor(category);
 
@@ -21,6 +23,7 @@ export default function EntryCard({ entry, category }: { entry: Entry; category?
         <Link to={`/e/${entry.id}`} tabIndex={-1} aria-hidden>
           <CroppedImg path={entry.image_path} crop={entry.image_crop} alt="" />
         </Link>
+        {isNew('entry', entry.id, entry.released_at) && <span className="seal absolute left-1.5 top-1.5">новое</span>}
         {entry.image_path && (
           <button
             type="button"
@@ -40,6 +43,7 @@ export default function EntryCard({ entry, category }: { entry: Entry; category?
           {category && <span>{category.icon ? `${category.icon} ` : ''}{category.name}</span>}
           <EntryBadge label={entry.badge} category={category} />
           {isDm && entry.status === 'unreleased' && <span className="badge border-blood text-blood-light">скрыто</span>}
+          {isDm && entry.status === 'shared' && <span className="badge border-gold text-gold-light">избранным</span>}
         </div>
         <p className="mt-2 line-clamp-3 text-sm text-vellum">{summaryOf(entry)}</p>
         <span className="mt-auto pt-2 text-sm text-gold-light">Далее…</span>

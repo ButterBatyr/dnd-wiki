@@ -4,12 +4,14 @@ import AdminEntries from '../admin/AdminEntries';
 import AdminCategories from '../admin/AdminCategories';
 import AdminUsers from '../admin/AdminUsers';
 import AdminSettings from '../admin/AdminSettings';
+import AdminAnnouncements from '../admin/AdminAnnouncements';
 
 const TABS = [
   { id: 'requests', label: 'Заявки', el: <AdminRequests /> },
   { id: 'entries', label: 'Записи', el: <AdminEntries /> },
   { id: 'categories', label: 'Разделы', el: <AdminCategories /> },
   { id: 'users', label: 'Игроки', el: <AdminUsers /> },
+  { id: 'announce', label: 'Объявления', el: <AdminAnnouncements /> },
   { id: 'settings', label: 'Настройки', el: <AdminSettings /> },
 ];
 

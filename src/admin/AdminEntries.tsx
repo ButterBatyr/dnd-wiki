@@ -29,25 +29,25 @@ export default function AdminEntries() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        {(['unreleased', 'released', 'all'] as const).map((f) => (
+        {(['unreleased', 'shared', 'released', 'all'] as const).map((f) => (
           <button key={f} onClick={() => setFilter(f)}
             className={`badge text-sm ${filter === f ? 'border-gold bg-gold text-ink' : 'border-gold/40 text-vellum'}`}>
-            {f === 'unreleased' ? 'скрытые' : f === 'released' ? 'открытые' : 'все'}
+            {f === 'unreleased' ? 'скрытые' : f === 'shared' ? 'избранным' : f === 'released' ? 'открытые' : 'все'}
           </button>
         ))}
         <Link to="/entry/new" className="btn btn-gold btn-sm ml-auto no-underline">Новая запись</Link>
       </div>
       {error && <p role="alert" className="text-blood-light">{error}</p>}
       {!loading && items.length === 0 && <p className="text-dust">Записей нет.</p>}
-      <ul className="divide-y divide-gold/15 rounded-sm border border-gold/25">
+      <ul className="divide-y divide-gold/20 rounded-sm border border-gold/25">
         {items.map((e) => (
           <li key={e.id} className="flex flex-wrap items-center gap-2 p-3">
             <Link to={`/e/${e.id}`} className="font-display text-lg text-parchment">{e.title}</Link>
-            <span className={`badge ${e.status === 'released' ? 'border-gold text-gold-light' : 'border-blood text-blood-light'}`}>
-              {e.status === 'released' ? 'открыто' : 'скрыто'}
+            <span className={`badge ${e.status === 'unreleased' ? 'border-blood text-blood-light' : 'border-gold text-gold-light'}`}>
+              {e.status === 'released' ? 'открыто' : e.status === 'shared' ? 'избранным' : 'скрыто'}
             </span>
             <span className="ml-auto flex gap-2">
-              <button className="btn btn-ghost btn-sm" onClick={() => toggle(e)}>{e.status === 'released' ? 'Скрыть' : 'Открыть'}</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => toggle(e)}>{e.status === 'released' ? 'Скрыть' : 'Открыть всем'}</button>
               <Link to={`/entry/${e.id}/edit`} className="btn btn-ghost btn-sm no-underline">Править</Link>
             </span>
           </li>

@@ -18,8 +18,8 @@ export default {
         blood: { DEFAULT: c('blood'), light: c('blood-light') },
       },
       fontFamily: {
-        display: ['Philosopher', 'Georgia', 'serif'],
-        body: ['Spectral', 'Georgia', 'serif'],
+        display: ['var(--font-display)', 'Georgia', 'serif'],
+        body: ['var(--font-body)', 'Georgia', 'serif'],
       },
       typography: {
         parchment: {

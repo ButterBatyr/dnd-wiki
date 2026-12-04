@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { fmtDate } from '../lib/util';
 import type { ReqStatus, Request } from '../lib/types';
-import { STATUS_LABEL, STATUS_STYLE } from '../pages/Inventory';
+import { STATUS_LABEL, STATUS_STYLE, VIS_LABEL } from '../pages/Inventory';
 
 function EditRequest({ r, onChanged, onError }: { r: Request; onChanged: () => void; onError: (m: string) => void }) {
   const [title, setTitle] = useState(r.proposed_title ?? r.entries?.title ?? '');
@@ -93,6 +93,7 @@ export default function AdminRequests() {
               {r.profiles?.display_name || r.profiles?.email} · {fmtDate(r.created_at)}
             </p>
             {r.comment && <p className="text-vellum">{r.comment}</p>}
+            {r.kind === 'new' && <p className="text-xs text-dust">Игрок хочет: запись {VIS_LABEL[r.visibility]}</p>}
 
             {r.kind === 'edit' && <EditRequest r={r} onChanged={load} onError={setError} />}
 

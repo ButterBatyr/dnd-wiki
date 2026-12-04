@@ -2,12 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
+import { useSettings } from '../lib/settings';
 import type { Category, Entry } from '../lib/types';
 import { descendantIds, orderedCategories } from '../lib/util';
 import EntryCard from '../components/EntryCard';
 
+const TOP_TAGS = 12;
+
 export default function Browse() {
   const { isDm } = useAuth();
+  const { settings } = useSettings();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const cat = params.get('cat') ?? '';
@@ -17,7 +21,9 @@ export default function Browse() {
   const mine = params.get('notes') === '1';
   const [cats, setCats] = useState<Category[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [allTags, setAllTags] = useState<string[]>([]);
+  const [tagCounts, setTagCounts] = useState<[string, number][]>([]);
+  const [allTags, setAllTags] = useState(false);
+  const [tagQuery, setTagQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState(q);
 
@@ -30,9 +36,9 @@ export default function Browse() {
   useEffect(() => {
     supabase.from('categories').select('*').then(({ data }) => setCats((data as Category[]) ?? []));
     supabase.from('entries').select('tags').then(({ data }) => {
-      const s = new Set<string>();
-      (data ?? []).forEach((r: { tags: string[] }) => r.tags.forEach((t) => s.add(t)));
-      setAllTags(Array.from(s).sort());
+      const m = new Map<string, number>();
+      (data ?? []).forEach((r: { tags: string[] }) => r.tags.forEach((t) => m.set(t, (m.get(t) ?? 0) + 1)));
+      setTagCounts(Array.from(m.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
     });
   }, []);
 
@@ -64,9 +70,18 @@ export default function Browse() {
   const options = useMemo(() => orderedCategories(cats), [cats]);
   const children = cat ? cats.filter((c) => c.parent_id === cat).sort((a, b) => a.position - b.position) : [];
 
+  // Теги: по умолчанию самые частые, скрытые мастером не показываются в списке
+  const hidden = new Set(settings.hiddenTags);
+  const visibleTags = tagCounts.filter(([t]) => !hidden.has(t) || t === tag);
+  const shown = allTags
+    ? visibleTags.filter(([t]) => t.includes(tagQuery.trim().toLowerCase()))
+    : visibleTags.slice(0, TOP_TAGS);
+
+  const chip = (on: boolean) => `badge ${on ? 'border-gold bg-gold text-ink' : 'border-gold/40 text-vellum hover:border-gold'}`;
+
   return (
     <div className="space-y-5">
-      <h1 className="text-3xl">Все записи</h1>
+      <h1 className="title-rule text-3xl">Все записи</h1>
       <form className="grid gap-3 sm:grid-cols-[1fr_auto_auto]" onSubmit={(e) => { e.preventDefault(); set('q', text.trim()); }}>
         <input className="input" type="search" placeholder="Поиск по названию и описанию" value={text} onChange={(e) => setText(e.target.value)} aria-label="Поиск" />
         <select className="input" value={cat} onChange={(e) => set('cat', e.target.value)} aria-label="Раздел">
@@ -89,24 +104,28 @@ export default function Browse() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => set('fav', fav ? '' : '1')} aria-pressed={fav}
-          className={`badge ${fav ? 'border-gold bg-gold text-ink' : 'border-gold/40 text-vellum hover:border-gold'}`}>★ Избранное</button>
-        <button onClick={() => set('notes', mine ? '' : '1')} aria-pressed={mine}
-          className={`badge ${mine ? 'border-gold bg-gold text-ink' : 'border-gold/40 text-vellum hover:border-gold'}`}>📝 Мои заметки</button>
-        {allTags.map((t) => (
-          <button key={t} onClick={() => set('tag', tag === t ? '' : t)}
-            className={`badge ${tag === t ? 'border-gold bg-gold text-ink' : 'border-gold/40 text-vellum hover:border-gold'}`}>
-            #{t}
-          </button>
+        <button onClick={() => set('fav', fav ? '' : '1')} aria-pressed={fav} className={chip(fav)}>★ Избранное</button>
+        <button onClick={() => set('notes', mine ? '' : '1')} aria-pressed={mine} className={chip(mine)}>📝 Мои заметки</button>
+        {shown.map(([t, n]) => (
+          <button key={t} onClick={() => set('tag', tag === t ? '' : t)} className={chip(tag === t)}>#{t} <span className="opacity-60">{n}</span></button>
         ))}
+        {visibleTags.length > TOP_TAGS && (
+          <button className="badge border-gold/40 text-gold-light" onClick={() => setAllTags(!allTags)}>
+            {allTags ? 'Свернуть теги' : `Все теги (${visibleTags.length})`}
+          </button>
+        )}
         {isDm && (
           <select className="input ml-auto w-auto py-1 text-sm" value={st} onChange={(e) => set('st', e.target.value)} aria-label="Статус">
             <option value="">Любой статус</option>
-            <option value="released">Открытые</option>
+            <option value="released">Открытые всем</option>
+            <option value="shared">Выбранным игрокам</option>
             <option value="unreleased">Скрытые</option>
           </select>
         )}
       </div>
+      {allTags && (
+        <input className="input" type="search" placeholder="Найти тег" value={tagQuery} onChange={(e) => setTagQuery(e.target.value)} aria-label="Поиск по тегам" />
+      )}
 
       {loading ? <p className="text-dust">Ищем…</p> : entries.length === 0 ? (
         <p className="text-dust">Ничего не найдено. Попробуйте другой запрос или уберите фильтры.</p>

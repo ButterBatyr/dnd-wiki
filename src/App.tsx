@@ -9,6 +9,14 @@ import EntryPage from './pages/EntryPage';
 import EntryEditor from './pages/EntryEditor';
 import Inventory from './pages/Inventory';
 import Chat from './pages/Chat';
+import More from './pages/More';
+import Players from './pages/Players';
+import Profile from './pages/Profile';
+import Stash from './pages/Stash';
+import Goals from './pages/Goals';
+import MapPage from './pages/MapPage';
+import { JournalList, JournalView, JournalEditor } from './pages/Journal';
+import { SeenProvider } from './lib/seen';
 import Admin from './pages/Admin';
 
 function Gate() {
@@ -39,9 +47,11 @@ function Gate() {
     );
   }
   return (
-    <Layout>
-      <Outlet />
-    </Layout>
+    <SeenProvider>
+      <Layout>
+        <Outlet />
+      </Layout>
+    </SeenProvider>
   );
 }
 
@@ -59,7 +69,18 @@ export default function App() {
         <Route path="e/:id" element={<EntryPage />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="chat" element={<Chat />} />
+        <Route path="more" element={<More />} />
+        <Route path="players" element={<Players />} />
+        <Route path="profile" element={<Profile />} />
+        <Route path="p/:id" element={<Profile />} />
+        <Route path="stash" element={<Stash />} />
+        <Route path="goals" element={<Goals />} />
+        <Route path="map" element={<MapPage />} />
+        <Route path="journal" element={<JournalList />} />
+        <Route path="journal/:id" element={<JournalView />} />
         <Route element={<DmOnly />}>
+          <Route path="journal/new" element={<JournalEditor />} />
+          <Route path="journal/:id/edit" element={<JournalEditor />} />
           <Route path="entry/new" element={<EntryEditor />} />
           <Route path="entry/:id/edit" element={<EntryEditor />} />
           <Route path="admin" element={<Admin />} />

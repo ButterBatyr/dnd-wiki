@@ -134,7 +134,7 @@ export default function AdminCategories() {
         <button className="btn btn-gold">Добавить</button>
       </form>
       {error && <p role="alert" className="text-blood-light">{error}</p>}
-      <ul className="divide-y divide-gold/15 rounded-sm border border-gold/25">
+      <ul className="divide-y divide-gold/20 rounded-sm border border-gold/25">
         {list.map(({ cat, depth }) => (
           <li key={cat.id} className="flex flex-wrap items-center gap-2 p-2" style={{ paddingLeft: 12 + depth * 24 }}>
             {editing?.id === cat.id ? (

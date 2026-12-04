@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Цвета по умолчанию (перекрываются настройками из админки) */
+/* Значения по умолчанию (перекрываются настройками мастера) */
 :root {
   --c-ink: 19 15 11;
   --c-coal: 29 23 18;
@@ -15,6 +15,9 @@
   --c-gold-dark: 143 111 42;
   --c-blood: 155 58 36;
   --c-blood-light: 210 103 77;
+  --radius: 2px;
+  --font-display: 'Philosopher', Georgia, serif;
+  --font-body: 'Spectral', Georgia, serif;
 }
 
 @layer base {
@@ -22,11 +25,13 @@
   body {
     @apply font-body text-parchment antialiased;
     background-color: rgb(var(--c-ink));
+    /* зерно пергамента + мягкое свечение сверху и виньетка по краям */
     background-image:
-      radial-gradient(1100px 520px at 50% -8%, rgb(var(--c-gold) / 0.11), transparent 62%),
-      radial-gradient(700px 480px at 100% 100%, rgb(var(--c-blood) / 0.12), transparent 60%);
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.05'/></svg>"),
+      radial-gradient(1000px 480px at 50% -6%, rgb(var(--c-gold) / 0.12), transparent 62%),
+      radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.35) 100%);
     background-attachment: fixed;
-    font-size: 17px;
+    font-size: 1.0625rem;
     line-height: 1.6;
   }
   h1, h2, h3, h4 { @apply font-display text-gold-light; }
@@ -36,35 +41,109 @@
 }
 
 @layer components {
+  /* ---------- Кнопки: «резные», с нажатием ---------- */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm border px-4 py-2 font-display text-base
-      transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex select-none items-center justify-center gap-2 border-2 px-4 py-2 font-display text-base transition disabled:cursor-not-allowed disabled:opacity-50;
+    border-radius: var(--radius);
+    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.18), 0 3px 0 rgb(0 0 0 / 0.5);
   }
-  .btn-gold { @apply border-gold bg-gold text-ink hover:bg-gold-light; }
-  .btn-ghost { @apply border-gold/50 bg-transparent text-gold-light hover:bg-gold/10; }
-  .btn-danger { @apply border-blood bg-transparent text-blood-light hover:bg-blood/20; }
-  .btn-sm { @apply px-3 py-1 text-sm; }
+  .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.28), 0 1px 0 rgb(0 0 0 / 0.5); }
+  .btn-gold {
+    @apply border-gold-dark text-ink;
+    background: linear-gradient(rgb(var(--c-gold-light)), rgb(var(--c-gold)));
+  }
+  .btn-gold:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-ghost { @apply border-gold/50 bg-coal/60 text-gold-light hover:bg-gold/20; }
+  .btn-danger { @apply border-blood bg-coal/60 text-blood-light hover:bg-blood/25; }
+  .btn-sm { @apply px-3 py-1 text-sm; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.28), 0 2px 0 rgb(0 0 0 / 0.5); }
+
   .input {
-    @apply w-full rounded-sm border border-gold/30 bg-coal px-3 py-2 text-parchment placeholder:text-dust
-      focus:border-gold focus:outline-none;
+    @apply w-full border-2 border-gold-dark/70 bg-ink px-3 py-2 text-parchment placeholder:text-dust focus:border-gold focus:outline-none;
+    border-radius: var(--radius);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.45);
   }
   .label { @apply mb-1 block font-display text-sm text-vellum; }
-  .panel { @apply rounded-sm border border-gold/25 bg-coal/80 p-4; }
-  .badge { @apply inline-block rounded-sm border px-2 py-0.5 font-display text-xs; }
-  .frame { @apply border-4 border-double border-gold/45 bg-coal/70; }
 
-  /* Карточка записи: подъём и свечение при наведении, картинка чуть приближается */
-  .card-lift { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+  /* ---------- Панели и рамки ---------- */
+  .panel {
+    @apply p-4;
+    background: rgb(var(--c-coal) / 0.92);
+    border: 2px solid rgb(var(--c-gold-dark));
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px rgb(var(--c-ink)), inset 0 0 0 2px rgb(var(--c-gold) / 0.22), 0 3px 0 rgb(0 0 0 / 0.45);
+  }
+  /* рамка с «заклёпками» по углам */
+  .frame {
+    background-color: rgb(var(--c-coal) / 0.85);
+    background-image:
+      radial-gradient(circle at 7px 7px, rgb(var(--c-gold)) 0 2px, transparent 3px),
+      radial-gradient(circle at calc(100% - 7px) 7px, rgb(var(--c-gold)) 0 2px, transparent 3px),
+      radial-gradient(circle at 7px calc(100% - 7px), rgb(var(--c-gold)) 0 2px, transparent 3px),
+      radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), rgb(var(--c-gold)) 0 2px, transparent 3px);
+    border: 2px solid rgb(var(--c-gold-dark));
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px rgb(var(--c-ink)), inset 0 0 0 3px rgb(var(--c-gold) / 0.25), 0 3px 0 rgb(0 0 0 / 0.45);
+  }
+  [data-ui='flat'] .panel, [data-ui='flat'] .frame, [data-ui='flat'] .btn, [data-ui='flat'] .input { box-shadow: none; }
+  [data-ui='flat'] .frame { background-image: none; }
+
+  .badge { @apply inline-block border px-2 py-0.5 font-display text-xs; border-radius: var(--radius); }
+  .seal {
+    @apply inline-block px-2 py-0.5 font-display text-[0.65rem] uppercase tracking-wide text-white;
+    border-radius: 999px;
+    background: radial-gradient(circle at 30% 30%, rgb(var(--c-blood-light)), rgb(var(--c-blood)) 70%);
+    box-shadow: 0 1px 0 rgb(0 0 0 / 0.5), inset 0 -2px 0 rgb(0 0 0 / 0.25);
+  }
+
+  /* Заголовок раздела с орнаментом */
+  .title-rule { display: flex; align-items: center; gap: 0.75rem; }
+  .title-rule::before { content: '❖'; color: rgb(var(--c-gold)); font-size: 0.75em; }
+  .title-rule::after {
+    content: ''; flex: 1; height: 2px;
+    background: repeating-linear-gradient(90deg, rgb(var(--c-gold) / 0.55) 0 6px, transparent 6px 11px);
+  }
+  .dropcap > div > p:first-of-type::first-letter {
+    float: left; font-family: var(--font-display); font-size: 3.4em; line-height: 0.8;
+    padding: 0.08em 0.1em 0 0; color: rgb(var(--c-gold-light));
+  }
+
+  /* ---------- Карточка записи и лента раздела ---------- */
+  .card-lift { transition: transform 0.25s ease, box-shadow 0.25s ease; box-shadow: 0 3px 0 rgb(0 0 0 / 0.45); }
   .card-lift:hover, .card-lift:focus-within {
     transform: translateY(-4px);
-    box-shadow: 0 14px 30px -14px rgb(var(--c-gold) / 0.6);
+    box-shadow: 0 14px 30px -14px rgb(var(--c-gold) / 0.6), 0 3px 0 rgb(0 0 0 / 0.45);
   }
   .card-zoom { transition: transform 0.6s ease; }
   .card-lift:hover .card-zoom { transform: scale(1.07); }
-
-  /* Лента раздела */
   .ribbon { transition: transform 0.25s ease, filter 0.25s ease; }
   .ribbon:hover { transform: translateX(4px); filter: brightness(1.12); }
+
+  /* ---------- Слоты инвентаря (как в игре) ---------- */
+  .slot {
+    position: relative; display: flex; width: 4rem; height: 4rem; align-items: center; justify-content: center;
+    font-size: 2rem; cursor: pointer; background: rgb(var(--c-ink));
+    border: 3px solid; border-color: rgb(0 0 0 / 0.75) rgb(var(--c-gold) / 0.4) rgb(var(--c-gold) / 0.4) rgb(0 0 0 / 0.75);
+    box-shadow: inset 0 0 8px rgb(0 0 0 / 0.6);
+  }
+  .slot:hover, .slot:focus-visible { outline: 2px solid rgb(var(--c-gold-light)); outline-offset: 0; }
+  .slot-key { box-shadow: inset 0 0 12px rgb(var(--c-gold) / 0.6), 0 0 10px rgb(var(--c-gold) / 0.35); animation: shimmer 3.2s ease-in-out infinite; }
+  .slot-qty {
+    position: absolute; right: 3px; bottom: 0; font: 700 0.85rem var(--font-display); color: rgb(var(--c-parchment));
+    text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
+  }
+  .tooltip {
+    background: rgb(var(--c-ink) / 0.97); border: 2px solid rgb(var(--c-gold-dark));
+    box-shadow: inset 0 0 0 1px rgb(var(--c-gold) / 0.3), 0 4px 0 rgb(0 0 0 / 0.4);
+  }
+  @keyframes shimmer { 50% { box-shadow: inset 0 0 18px rgb(var(--c-gold) / 0.8), 0 0 16px rgb(var(--c-gold) / 0.5); } }
+
+  /* ---------- Нижняя панель на телефоне (как хотбар) ---------- */
+  .hotbar { background: rgb(var(--c-ink) / 0.97); border-top: 2px solid rgb(var(--c-gold-dark)); }
+  .hot-slot {
+    border: 2px solid rgb(0 0 0 / 0.65); background: rgb(var(--c-coal)); margin: 4px 2px;
+    box-shadow: inset 0 0 0 1px rgb(var(--c-gold) / 0.25);
+  }
+  .hot-slot.active { outline: 3px solid rgb(var(--c-parchment)); outline-offset: -1px; background: rgb(var(--c-bark)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

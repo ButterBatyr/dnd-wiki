@@ -3,20 +3,30 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { Img, removeImage } from '../lib/images';
-import { fmtDate } from '../lib/util';
-import type { Category, Entry } from '../lib/types';
+import { useSeen } from '../lib/seen';
+import { usePlayers } from '../lib/players';
+import { catColor, fmtDate } from '../lib/util';
+import type { Category, Entry, Status } from '../lib/types';
 import MarkdownView from '../components/MarkdownView';
 import EntryBadge from '../components/EntryBadge';
 import SuggestEdit from '../components/SuggestEdit';
 import FavoriteButton from '../components/FavoriteButton';
 import NotesBox from '../components/NotesBox';
 import RelatedEntries from '../components/RelatedEntries';
-import { catColor } from '../lib/util';
+import { PlayerPicker } from '../components/PlayerPicker';
+
+const STATUS_TEXT: Record<Status, string> = {
+  released: 'открыто всем игрокам',
+  shared: 'открыто выбранным игрокам',
+  unreleased: 'скрыто от игроков',
+};
 
 export default function EntryPage() {
   const { id } = useParams();
   const nav = useNavigate();
   const { isDm } = useAuth();
+  const { mark } = useSeen();
+  const players = usePlayers();
   const [entry, setEntry] = useState<Entry | null>(null);
   const [category, setCategory] = useState<Category | null>(null);
   const [secret, setSecret] = useState('');
@@ -32,6 +42,7 @@ export default function EntryPage() {
       if (!data) { setState('missing'); return; }
       const e = data as Entry;
       setEntry(e);
+      mark('entry', e.id);
       if (e.category_id) {
         const c = await supabase.from('categories').select('*').eq('id', e.category_id).maybeSingle();
         if (live) setCategory((c.data as Category) ?? null);
@@ -43,12 +54,15 @@ export default function EntryPage() {
       setState('ok');
     })();
     return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isDm]);
 
-  async function toggle() {
+  async function setVisibility(status: Status, viewer_ids: string[]) {
     if (!entry) return;
-    const next = entry.status === 'released' ? 'unreleased' : 'released';
-    const { data, error: err } = await supabase.from('entries').update({ status: next }).eq('id', entry.id).select().single();
+    setError('');
+    const { data, error: err } = await supabase.from('entries')
+      .update({ status, viewer_ids: status === 'shared' ? viewer_ids : [] })
+      .eq('id', entry.id).select().single();
     if (err) setError(err.message); else setEntry(data as Entry);
   }
 
@@ -78,20 +92,28 @@ export default function EntryPage() {
       </nav>
 
       {isDm && (
-        <div className="panel flex flex-wrap items-center gap-2">
-          <span className={`badge ${entry.status === 'released' ? 'border-gold text-gold-light' : 'border-blood text-blood-light'}`}>
-            {entry.status === 'released' ? 'открыто игрокам' : 'скрыто от игроков'}
-          </span>
-          <button className="btn btn-ghost btn-sm" onClick={toggle}>
-            {entry.status === 'released' ? 'Скрыть' : 'Открыть игрокам'}
-          </button>
-          <Link className="btn btn-ghost btn-sm no-underline" to={`/entry/${entry.id}/edit`}>Редактировать</Link>
-          <button className="btn btn-danger btn-sm ml-auto" onClick={remove}>Удалить</button>
-          {error && <p className="w-full text-blood-light">{error}</p>}
+        <div className="panel space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`badge ${entry.status === 'unreleased' ? 'border-blood text-blood-light' : 'border-gold text-gold-light'}`}>
+              {STATUS_TEXT[entry.status]}
+            </span>
+            <select className="input w-auto py-1 text-sm" value={entry.status} aria-label="Кто видит запись"
+              onChange={(e) => setVisibility(e.target.value as Status, entry.viewer_ids)}>
+              <option value="unreleased">Скрыто (только мастер)</option>
+              <option value="shared">Выбранным игрокам</option>
+              <option value="released">Всем игрокам</option>
+            </select>
+            <Link className="btn btn-ghost btn-sm no-underline" to={`/entry/${entry.id}/edit`}>Редактировать</Link>
+            <button className="btn btn-danger btn-sm ml-auto" onClick={remove}>Удалить</button>
+          </div>
+          {entry.status === 'shared' && (
+            <PlayerPicker players={players.filter((p) => p.role !== 'dm')} value={entry.viewer_ids} onChange={(ids) => setVisibility('shared', ids)} />
+          )}
+          {error && <p className="text-blood-light">{error}</p>}
         </div>
       )}
 
-      <div className="h-1 w-full rounded-sm" style={{ background: catColor(category) }} aria-hidden />
+      <div className="h-1.5 w-full" style={{ background: catColor(category), borderRadius: 'var(--radius)' }} aria-hidden />
       <h1 className="text-3xl sm:text-4xl">{entry.title}</h1>
       <div className="flex flex-wrap items-center gap-3">
         <EntryBadge label={entry.badge} category={category} />
@@ -118,7 +140,7 @@ export default function EntryPage() {
       {!isDm && entry.status === 'released' && <SuggestEdit entry={entry} />}
 
       {isDm && secret.trim() && (
-        <section className="rounded-sm border border-blood/70 bg-blood/10 p-4">
+        <section className="border-2 border-blood/70 bg-blood/10 p-4" style={{ borderRadius: 'var(--radius)' }}>
           <h2 className="mb-2 text-lg text-blood-light">Секрет мастера (игроки этого не видят)</h2>
           <MarkdownView text={secret} />
         </section>
