@@ -10,6 +10,10 @@ export interface Profile {
   display_name: string | null;
   role: Role;
   created_at: string;
+  contact_email: string | null;
+  avatar_path: string | null;
+  bio: string | null;
+  login_email: string | null;
 }
 export interface BadgePreset {
   label: string;
@@ -72,6 +76,8 @@ export interface Message {
   body: string;
   image_path: string | null;
   created_at: string;
+  chat_id: string;
+  kind: 'text' | 'roll';
 }
 
 export interface LinkedEntry {
