@@ -40,14 +40,15 @@ export default function AdminUsers() {
   async function doReset() {
     if (!reset) return;
     setError('');
-    if (reset.password.length < 6) { setError('Пароль: минимум 6 символов'); return; }
-    const res = await supabase.functions.invoke('accounts', { body: { action: 'reset_password', user_id: reset.id, password: reset.password } });
+    const password = reset.password.trim();
+    if (password.length < 6) { setError('Пароль: минимум 6 символов'); return; }
+    const res = await supabase.functions.invoke('accounts', { body: { action: 'reset_password', user_id: reset.id, password } });
     const msg = (res.data as { error?: string } | null)?.error;
     if (res.error || msg) {
       setError(msg ?? 'Не удалось сбросить пароль. Проверьте, что функция accounts развёрнута (см. README).');
       return;
     }
-    setDone({ name: reset.name, password: reset.password });
+    setDone({ name: reset.name, password });
     setReset(null);
   }
 

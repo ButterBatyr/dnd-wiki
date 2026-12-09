@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { useSettings } from '../lib/settings';
+import { normNick } from '../lib/util';
 
 type Mode = 'signin' | 'signup';
 const NICK = /^[\p{L}\p{N} _.\-]{2,24}$/u;
@@ -17,41 +18,60 @@ export default function Login() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function signIn() {
-    const id = login.trim();
-    let email = id;
-    if (!id.includes('@')) {
-      const { data } = await supabase.rpc('login_email_for', { nick: id });
-      if (!data) throw new Error('Такого ника нет. Проверьте написание или войдите по почте.');
-      email = data as string;
+    const id = normNick(login);
+    const fail = (m: string) => (m.toLowerCase().includes('not confirmed')
+      ? 'Аккаунт не подтверждён. Попросите мастера сбросить вам пароль, после этого вход заработает.'
+      : m.includes('Invalid login') ? 'Неверный ник или пароль.' : m);
+
+    if (id.includes('@')) {
+      const { error } = await supabase.auth.signInWithPassword({ email: id, password });
+      if (error) throw new Error(fail(error.message));
+      return;
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message.includes('Invalid login') ? 'Неверный ник или пароль.' : error.message);
+    // 1) обычный путь: служебный адрес по нику
+    const { data: email } = await supabase.rpc('login_email_for', { nick: id });
+    if (email) {
+      const { error } = await supabase.auth.signInWithPassword({ email: email as string, password });
+      if (error) throw new Error(fail(error.message));
+      return;
+    }
+    // 2) старые аккаунты с настоящей почтой: вход по нику через серверную функцию
+    const fn = await supabase.functions.invoke('accounts', { body: { action: 'login', nickname: id, password } });
+    const out = fn.data as { access_token?: string; refresh_token?: string; error?: string } | null;
+    if (out?.access_token && out.refresh_token) {
+      const { error } = await supabase.auth.setSession({ access_token: out.access_token, refresh_token: out.refresh_token });
+      if (error) throw error;
+      return;
+    }
+    throw new Error(out?.error ?? 'Неверный ник или пароль. Если вы регистрировались раньше по почте, войдите по почте.');
   }
 
   async function signUp() {
-    const name = nick.trim();
+    const name = normNick(nick);
     if (!NICK.test(name)) throw new Error('Ник: 2–24 символа, буквы, цифры, пробел, _ . -');
     const free = await supabase.rpc('nick_available', { nick: name });
     if (free.data === false) throw new Error('Этот ник уже занят. Выберите другой.');
 
-    let email = `${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}@${INTERNAL_DOMAIN}`;
-    let { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name, nick_login: 'true' } } });
-    if (error && /email/i.test(error.message)) {
-      // Запасной путь: Supabase не принял служебный адрес, регистрируем через серверную функцию
-      const fn = await supabase.functions.invoke('accounts', { body: { action: 'register', nickname: name, password } });
-      if (fn.error || (fn.data as { error?: string })?.error) {
-        throw new Error((fn.data as { error?: string })?.error ?? 'Регистрация не настроена. Подробности в README (раздел про функцию accounts).');
-      }
-      email = (fn.data as { email: string }).email;
-      const si = await supabase.auth.signInWithPassword({ email, password });
+    // Основной путь: серверная функция создаёт уже подтверждённый аккаунт
+    const fn = await supabase.functions.invoke('accounts', { body: { action: 'register', nickname: name, password } });
+    const out = fn.data as { email?: string; error?: string } | null;
+    if (out?.error) throw new Error(out.error);
+
+    let userId: string | undefined;
+    if (!fn.error && out?.email) {
+      const si = await supabase.auth.signInWithPassword({ email: out.email, password });
       if (si.error) throw si.error;
-      data = { user: si.data.user, session: si.data.session };
-      error = null;
+      userId = si.data.user?.id;
+    } else {
+      // Функция не развёрнута: обычная регистрация (в Supabase должно быть выключено «Confirm email»)
+      const email = `${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}@${INTERNAL_DOMAIN}`;
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name, nick_login: 'true' } } });
+      if (error) throw error;
+      if (!data.session) throw new Error('В Supabase включено подтверждение почты. Выключите «Confirm email» или разверните функцию accounts (см. README).');
+      userId = data.user?.id;
     }
-    if (error) throw error;
-    if (!data?.session) throw new Error('В Supabase включено подтверждение почты. Выключите «Confirm email» (см. README), иначе вход по нику невозможен.');
-    if (contact.trim() && data.user) {
-      await supabase.from('profiles').update({ contact_email: contact.trim() }).eq('id', data.user.id);
+    if (contact.trim() && userId) {
+      await supabase.from('profiles').update({ contact_email: contact.trim() }).eq('id', userId);
     }
   }
 

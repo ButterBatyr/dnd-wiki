@@ -36,6 +36,11 @@ Vite + React + TypeScript + Tailwind, бэкенд — Supabase (Auth, Postgres,
 
 Важно: игроки заходят по нику. Старые аккаунты с почтой продолжают входить по почте в то же поле «Ник или почта».
 
+## Исправление входа (после версии 4)
+1. Supabase → SQL Editor → **+** → вставьте весь `supabase/update_v5_login_fix.sql` → Run.
+2. Edge Functions → функция `accounts` → откройте редактор, замените код на новый из `supabase/functions/accounts/index.ts` → **Deploy**.
+3. Загрузите на GitHub 4 файла: `src/pages/Login.tsx`, `src/components/inventory/AccountPanel.tsx`, `src/admin/AdminUsers.tsx`, `src/lib/util.ts`.
+
 ## Обновление до версии 3
 Выполните `supabase/update_v3.sql` в НОВОЙ query (после `update_v2.sql`), затем загрузите файлы на GitHub поверх старых.
 Новое: личные заметки к записям (видит только автор), избранное, связанные записи (их задаёт мастер на странице записи).

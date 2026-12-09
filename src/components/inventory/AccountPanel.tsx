@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useSettings } from '../../lib/settings';
 import { removeImage, uploadImage } from '../../lib/images';
-import { compressImage } from '../../lib/util';
+import { compressImage, normNick } from '../../lib/util';
 
 // Настройки своего аккаунта: ник, аватар, пароль, личный вид сайта
 export default function AccountPanel() {
@@ -18,7 +18,7 @@ export default function AccountPanel() {
   const say = (ok: boolean, text: string) => setMsg({ ok, text });
 
   async function saveProfile() {
-    const name = nick.trim();
+    const name = normNick(nick);
     if (!/^[\p{L}\p{N} _.\-]{2,24}$/u.test(name)) return say(false, 'Ник: 2–24 символа, буквы, цифры, пробел, _ . -');
     const { error } = await supabase.from('profiles').update({ display_name: name, contact_email: contact.trim() || null }).eq('id', me);
     if (error) return say(false, error.code === '23505' ? 'Этот ник уже занят.' : error.message);

@@ -65,3 +65,6 @@ export async function compressImage(file: File, max = 2000): Promise<{ blob: Blo
   if (!blob) throw new Error('Не удалось обработать картинку');
   return { blob, ext: 'webp' };
 }
+
+// Ник: единая форма Unicode, один пробел между словами, без пробелов по краям
+export const normNick = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim();

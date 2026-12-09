@@ -25,10 +25,10 @@ Deno.serve(async (req) => {
     if (body.action === 'register') {
       const nick = String(body.nickname ?? '').trim();
       const password = String(body.password ?? '');
-      if (!/^[\p{L}\p{N} _.\-]{2,24}$/u.test(nick)) return json({ error: 'Ник: 2–24 символа, буквы, цифры, пробел, _ . -' }, 400);
-      if (password.length < 6) return json({ error: 'Пароль: минимум 6 символов' }, 400);
+      if (!/^[\p{L}\p{N} _.\-]{2,24}$/u.test(nick)) return json({ error: 'Ник: 2–24 символа, буквы, цифры, пробел, _ . -' });
+      if (password.length < 6) return json({ error: 'Пароль: минимум 6 символов' });
       const { data: taken } = await admin.rpc('nick_available', { nick });
-      if (taken === false) return json({ error: 'Этот ник уже занят' }, 409);
+      if (taken === false) return json({ error: 'Этот ник уже занят' });
       const email = `${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}@${INTERNAL_DOMAIN}`;
       const { error } = await admin.auth.admin.createUser({
         email,
@@ -36,8 +36,33 @@ Deno.serve(async (req) => {
         email_confirm: true,
         user_metadata: { name: nick, nick_login: 'true' },
       });
-      if (error) return json({ error: error.message }, 400);
+      if (error) return json({ error: error.message });
       return json({ email });
+    }
+
+    // --- Вход по нику для любых аккаунтов, в том числе старых с настоящей почтой ---
+    if (body.action === 'login') {
+      const bad = () => json({ error: 'Неверный ник или пароль.' });
+      const nick = String(body.nickname ?? '');
+      const password = String(body.password ?? '');
+      const { data: key } = await admin.rpc('nick_key', { s: nick });
+      if (!key) return bad();
+      const { data: prof } = await admin.from('profiles').select('id').eq('nick_key', key).maybeSingle();
+      if (!prof) return bad();
+      const { data: au } = await admin.auth.admin.getUserById(prof.id);
+      const email = au?.user?.email;
+      if (!email) return bad();
+      const anon = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+        auth: { persistSession: false },
+      });
+      const { data: s, error } = await anon.auth.signInWithPassword({ email, password });
+      if (error || !s.session) {
+        const m = error?.message ?? '';
+        return json({ error: m.toLowerCase().includes('not confirmed')
+          ? 'Аккаунт не подтверждён. Попросите мастера сбросить вам пароль.'
+          : 'Неверный ник или пароль.' });
+      }
+      return json({ access_token: s.session.access_token, refresh_token: s.session.refresh_token });
     }
 
     // --- Остальное только для мастера ---
@@ -50,7 +75,7 @@ Deno.serve(async (req) => {
     if (body.action === 'reset_password') {
       const password = String(body.password ?? '');
       if (password.length < 6) return json({ error: 'Пароль: минимум 6 символов' }, 400);
-      const { error } = await admin.auth.admin.updateUserById(String(body.user_id), { password });
+      const { error } = await admin.auth.admin.updateUserById(String(body.user_id), { password, email_confirm: true });
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });
     }
